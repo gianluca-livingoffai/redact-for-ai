@@ -87,7 +87,7 @@ pbpaste | uv run redact restore - --key redacted/_private/contract.key.json
 1. After the model is on disk, the app (and the `clean` / `restore` commands) blocks every outgoing connection
    from its own Python code; only this computer (127.0.0.1) is allowed. Every blocked attempt is counted and shown in
    the window header ("Offline. 0 connection attempts blocked").
-2. **Check with macOS** asks the operating system itself (`lsof`) which internet connections the app's process has
+2. **Verify: list open connections** asks the operating system itself (`lsof`) which internet connections the app's process has
    open. This also covers native code that the Python guard cannot see.
 3. The window's page has a Content-Security-Policy of `default-src 'none'`: it cannot load anything from the web.
 4. Check it yourself: run `nettop -p <pid>` in Terminal while cleaning, or use a firewall such as LuLu or Little

@@ -21,7 +21,8 @@
   header h1 { font-size: 16px; margin: 0; font-weight: 650; }
   #net { margin-left: auto; color: var(--muted); display: flex; align-items: center; gap: 10px; }
   #net .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; }
-  #net.off .dot { background: var(--warn); }
+  #net.wait .dot { background: var(--warn); }
+  #net.off .dot { background: #a1a1a6; }
   main { flex: 1; display: grid; grid-template-columns: 290px 1fr 360px; min-height: 0; }
   section { padding: 16px 18px; overflow: auto; min-height: 0; }
   section + section { border-left: 1px solid var(--line); }
@@ -68,7 +69,7 @@
   <h1>Redact for AI</h1>
   <span class="muted small">Clean documents before an AI reads them. Everything stays on this Mac.</span>
   <div id="net" class="off"><span class="dot"></span><span id="net-text">Starting</span>
-    <button class="link small" id="os-check">Check with macOS</button></div>
+    <button class="link small" id="os-check" title="Asks macOS which internet connections this app has open right now">Verify: list open connections</button></div>
 </header>
 <main>
   <section>
@@ -78,6 +79,7 @@
         <button class="primary needs-model" id="pick-files">Choose files…</button>
         <button class="needs-model" id="pick-folder">Choose a folder…</button>
       </div>
+      <div class="note" id="why-off" hidden></div>
       <div class="note">Word, PDF (with text), .txt, .md. Cleaned copies go to a <b>redacted</b> folder next to the
         originals; the keys to put names back go to <b>redacted/_private</b>.</div>
       <textarea id="paste-in" rows="6" placeholder="…or paste text here"></textarea>
@@ -119,8 +121,8 @@
   <section>
     <h2>2. Put the names back</h2>
     <div class="stack">
-      <div class="note">Paste Claude's answer. The placeholders (Persona_1, Person_1…) become the real names again,
-        here on this Mac.</div>
+      <div class="note">Paste Claude's answer. Its placeholders (Persona_1 in Italian documents, Person_1 in English
+        ones) become the real names again, here on this Mac.</div>
       <textarea id="answer" rows="10" placeholder="Claude's answer"></textarea>
       <div class="row">
         <button id="paste-answer">Paste</button>
@@ -154,13 +156,19 @@ async function poll() {
   $("empty").hidden = !$("model-card").hidden || !$("review").hidden;
   document.querySelectorAll(".needs-model").forEach(b => b.disabled = !ready);
   const net = $("net");
-  net.classList.toggle("off", !s.guard);
+  net.classList.toggle("wait", s.state === "loading" || s.state === "downloading");
+  net.classList.toggle("off", !(ready && s.guard) && s.state !== "loading" && s.state !== "downloading");
   if (s.state === "loading") $("net-text").textContent = "Loading the model…";
   else if (s.state === "downloading") $("net-text").textContent = "Downloading the model (you asked for it)…";
   else if (s.state === "error") $("net-text").textContent = "Model error: " + s.error;
   else if (s.guard) $("net-text").textContent =
     `Offline. ${s.attempts} connection attempt${s.attempts === 1 ? "" : "s"} blocked.`;
   else $("net-text").textContent = "Model not downloaded yet.";
+  const why = {loading: "Buttons unlock when the model has loaded (about 20 seconds at start).",
+               downloading: "Buttons unlock when the model download has finished.",
+               missing: "Download the model first (once): see the middle of the window.",
+               error: "The model could not be loaded: see the message at the top."}[s.state];
+  $("why-off").hidden = !why; $("why-off").textContent = why || "";
   if (s.error && s.state === "missing") $("download-msg").textContent = s.error;
 }
 
@@ -221,7 +229,7 @@ window.addEventListener("pywebviewready", () => {
   $("os-check").onclick = async () => {
     const lines = await api().os_check();
     alert(lines.length ? "macOS reports these internet connections for this app:\n\n" + lines.join("\n")
-                       : "macOS reports no internet connections open for this app (lsof).");
+                       : "macOS reports no internet connections open for Redact for AI right now (checked with lsof).");
   };
   $("answer").oninput = refreshRestore;
   $("paste-answer").onclick = async () => { $("answer").value = await api().paste(); refreshRestore(); };

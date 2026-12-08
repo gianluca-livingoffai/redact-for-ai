@@ -43,8 +43,14 @@ Changes from the proposal:
 - Word footnotes, comments, text boxes and tracked changes are cleaned instead of refused.
 - The page CSP allows 'unsafe-eval' (the pywebview bridge needs it); network loads stay blocked.
 
+## Dec 8, later: first look by Gianluca
+- His screenshot was taken while the model was loading (about 20 s at start; the model is already on this Mac).
+- Fixed from it: status dot amber while loading, green only when ready and offline, grey otherwise; a line says
+  why the buttons are off; restore note explains Persona_1 (Italian) vs Person_1 (English); "Check with macOS"
+  renamed "Verify: list open connections" with a tooltip. Checked in the real window, both states.
+
 ## Before publishing (Gianluca)
-- [ ] Open the app once and look at it (`uv run redact-app`).
+- [ ] Look at the app once it has loaded, and try one document (`uv run redact-app`).
 - [ ] Commit author is `Gianluca Giuliani <gianluca@livingoffai.com>` (same as the vault). If the public history
       should use a GitHub no-reply address instead, change it before the first push (history is local only).
 - [ ] Repository name and owner on GitHub (proposal: `redact-for-ai`), public or private first.
