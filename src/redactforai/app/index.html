@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Nothing on this page may load from the network (default-src 'none' covers fetch, images, fonts, frames).
+     'unsafe-eval' is needed by the pywebview bridge between this page and Python. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'; img-src data:">
+<title>Redact for AI</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #ffffff; --ink: #1c1c1e; --muted: #6b6b70; --line: #e3e1dc;
+    --accent: #1d4ed8; --accent-ink: #fff; --ok: #15803d; --warn: #b45309; --bad: #b91c1c;
+    --PERSON: #fde68a; --ID: #c7d2fe; --CONTACT: #bbf7d0; --LOC: #fed7aa; --DATE_BIRTH: #fbcfe8; --ORG: #e5e7eb;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; color: var(--ink);
+         background: var(--bg); display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--line);
+           background: var(--panel); }
+  header h1 { font-size: 16px; margin: 0; font-weight: 650; }
+  #net { margin-left: auto; color: var(--muted); display: flex; align-items: center; gap: 10px; }
+  #net .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; }
+  #net.off .dot { background: var(--warn); }
+  main { flex: 1; display: grid; grid-template-columns: 290px 1fr 360px; min-height: 0; }
+  section { padding: 16px 18px; overflow: auto; min-height: 0; }
+  section + section { border-left: 1px solid var(--line); }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 4px 0 10px; font-weight: 600; }
+  h2:not(:first-child) { margin-top: 22px; }
+  button { font: inherit; padding: 7px 12px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel);
+           color: var(--ink); cursor: pointer; }
+  button:hover:not(:disabled) { border-color: #c9c6bf; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.link { border: 0; background: none; color: var(--accent); padding: 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .stack > * + * { margin-top: 8px; }
+  textarea { width: 100%; font: 13px/1.45 ui-monospace, "SF Mono", Menlo, monospace; border: 1px solid var(--line);
+             border-radius: 7px; padding: 8px 10px; resize: vertical; background: var(--panel); color: var(--ink); }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  #docs { list-style: none; padding: 0; margin: 0; }
+  #docs li { padding: 7px 9px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
+  #docs li:hover { background: #efede8; }
+  #docs li.sel { background: #e4e9fb; }
+  #docs li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #errors { color: var(--bad); }
+  #review-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  #review-head h3 { margin: 0; font-size: 17px; }
+  #text { white-space: pre-wrap; font: 14px/1.6 Georgia, "Iowan Old Style", serif; background: var(--panel);
+          border: 1px solid var(--line); border-radius: 8px; padding: 18px 22px; }
+  mark { border-radius: 3px; padding: 0 2px; font-family: -apple-system, sans-serif; font-size: 13px; }
+  details { margin: 0 0 12px; }
+  summary { cursor: pointer; color: var(--muted); }
+  table { border-collapse: collapse; width: 100%; margin-top: 6px; font-size: 13px; }
+  td { padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .empty { color: var(--muted); max-width: 520px; margin: 60px auto; text-align: center; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 22px 24px; max-width: 540px;
+          margin: 60px auto; }
+  .card h3 { margin-top: 0; }
+  #restored { white-space: pre-wrap; background: var(--panel); border: 1px solid var(--line); border-radius: 7px;
+              padding: 10px; min-height: 60px; font-size: 13px; }
+  .note { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Redact for AI</h1>
+  <span class="muted small">Clean documents before an AI reads them. Everything stays on this Mac.</span>
+  <div id="net" class="off"><span class="dot"></span><span id="net-text">Starting</span>
+    <button class="link small" id="os-check">Check with macOS</button></div>
+</header>
+<main>
+  <section>
+    <h2>1. Clean</h2>
+    <div class="stack">
+      <div class="row">
+        <button class="primary needs-model" id="pick-files">Choose files…</button>
+        <button class="needs-model" id="pick-folder">Choose a folder…</button>
+      </div>
+      <div class="note">Word, PDF (with text), .txt, .md. Cleaned copies go to a <b>redacted</b> folder next to the
+        originals; the keys to put names back go to <b>redacted/_private</b>.</div>
+      <textarea id="paste-in" rows="6" placeholder="…or paste text here"></textarea>
+      <button class="needs-model" id="clean-pasted">Clean pasted text</button>
+    </div>
+    <h2>Documents</h2>
+    <ul id="docs"></ul>
+    <div id="errors" class="small"></div>
+  </section>
+
+  <section id="center">
+    <div id="model-card" class="card" hidden>
+      <h3>One download before the first use</h3>
+      <p>Redact for AI finds names with a local model (GLiNER2 PII, Apache-2.0, about 1.2 GB). It is downloaded once
+        from Hugging Face. After that the app works with the network blocked.</p>
+      <button class="primary" id="download">Download the model</button>
+      <p class="small muted" id="download-msg"></p>
+    </div>
+    <div id="empty" class="empty">
+      <p>Choose a document, a folder, or paste some text.</p>
+      <p class="small">Then check the highlighted replacements, and look for anything that is <i>not</i> highlighted
+        but should be. No tool finds every name: the review is part of the job.</p>
+    </div>
+    <div id="review" hidden>
+      <div id="review-head">
+        <h3 id="doc-name"></h3>
+        <span class="muted small" id="doc-meta"></span>
+      </div>
+      <div class="row" style="margin-bottom:12px">
+        <button class="primary" id="open-claude">Copy and open Claude</button>
+        <button id="copy-clean">Copy cleaned text</button>
+        <button id="reveal" hidden>Show in Finder</button>
+      </div>
+      <details><summary>What was replaced</summary><table id="key-table"></table></details>
+      <div id="text"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Put the names back</h2>
+    <div class="stack">
+      <div class="note">Paste Claude's answer. The placeholders (Persona_1, Person_1…) become the real names again,
+        here on this Mac.</div>
+      <textarea id="answer" rows="10" placeholder="Claude's answer"></textarea>
+      <div class="row">
+        <button id="paste-answer">Paste</button>
+        <button class="primary" id="do-restore" disabled>Put names back</button>
+      </div>
+      <div class="note" id="key-info">Uses the key of the document you are reviewing.
+        <button class="link small" id="load-key">Use a saved key…</button></div>
+      <div id="restored" class="muted">The answer with the real names appears here.</div>
+      <button id="copy-restored" disabled>Copy</button>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let docs = [], current = null, key = null;
+
+function api() { return window.pywebview.api; }
+function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+function busy(on, label) {
+  document.querySelectorAll("button").forEach(b => b.disabled = on || (b.classList.contains("needs-model") && !ready));
+  if (label) $("net-text").textContent = label;
+  if (!on) { refreshRestore(); $("copy-restored").disabled = $("restored").classList.contains("muted"); }
+}
+let ready = false;
+
+async function poll() {
+  const s = await api().status();
+  ready = s.state === "ready";
+  $("model-card").hidden = !(s.state === "missing" || s.state === "downloading");
+  $("empty").hidden = !$("model-card").hidden || !$("review").hidden;
+  document.querySelectorAll(".needs-model").forEach(b => b.disabled = !ready);
+  const net = $("net");
+  net.classList.toggle("off", !s.guard);
+  if (s.state === "loading") $("net-text").textContent = "Loading the model…";
+  else if (s.state === "downloading") $("net-text").textContent = "Downloading the model (you asked for it)…";
+  else if (s.state === "error") $("net-text").textContent = "Model error: " + s.error;
+  else if (s.guard) $("net-text").textContent =
+    `Offline. ${s.attempts} connection attempt${s.attempts === 1 ? "" : "s"} blocked.`;
+  else $("net-text").textContent = "Model not downloaded yet.";
+  if (s.error && s.state === "missing") $("download-msg").textContent = s.error;
+}
+
+function showDoc(i) {
+  current = docs[i]; key = current.key;
+  document.querySelectorAll("#docs li").forEach((li, j) => li.classList.toggle("sel", i === j));
+  $("empty").hidden = true; $("review").hidden = false;
+  $("doc-name").textContent = current.name;
+  const n = Object.keys(current.key).length;
+  $("doc-meta").textContent = `${n} replaced` + (current.output ? ` · saved as ${current.output.split("/").pop()}` : " · key kept in memory only");
+  $("reveal").hidden = !current.output;
+  const t = current.text; let html = "", last = 0;
+  for (const [s, e, k, ph] of current.spans) {
+    const forms = (current.key[ph] || {}).forms || [];
+    html += esc(t.slice(last, s)) + `<mark style="background:var(--${k})" title="${esc(forms.join(" · "))}">${esc(ph)}</mark>`;
+    last = e;
+  }
+  $("text").innerHTML = html + esc(t.slice(last));
+  $("key-table").innerHTML = Object.entries(current.key).map(([ph, v]) =>
+    `<tr><td><mark style="background:var(--${v.kind})">${esc(ph)}</mark></td><td>${esc(v.forms.join(" · "))}</td></tr>`).join("");
+  $("key-info").firstChild.textContent = `Uses the key of “${current.name}”. `;
+  refreshRestore();
+}
+
+function addResults(r) {
+  const start = docs.length;
+  docs.push(...r.results);
+  $("docs").innerHTML = docs.map(d => `<li><span title="${esc(d.source || d.name)}">${esc(d.name)}</span>` +
+    `<span class="muted small">${Object.keys(d.key).length}</span></li>`).join("");
+  document.querySelectorAll("#docs li").forEach((li, j) => li.onclick = () => showDoc(j));
+  $("errors").innerHTML = (r.errors || []).map(esc).join("<br>");
+  if (r.results.length) showDoc(start);
+}
+
+async function cleanPaths(paths) {
+  if (!paths || !paths.length) return;
+  busy(true, "Cleaning… (about 6 seconds per 10 pages)");
+  try { addResults(await api().clean_paths(paths)); } finally { busy(false); poll(); }
+}
+
+function refreshRestore() {
+  $("do-restore").disabled = !key || !$("answer").value.trim();
+}
+
+window.addEventListener("pywebviewready", () => {
+  poll(); setInterval(poll, 1500);
+  $("pick-files").onclick = async () => cleanPaths(await api().choose_files());
+  $("pick-folder").onclick = async () => { const f = await api().choose_folder(); if (f) cleanPaths([f]); };
+  $("clean-pasted").onclick = async () => {
+    const t = $("paste-in").value; if (!t.trim()) return;
+    busy(true, "Cleaning…");
+    try { addResults({results: [await api().clean_pasted(t)], errors: []}); } finally { busy(false); poll(); }
+  };
+  $("download").onclick = async () => { $("download").disabled = true; $("download-msg").textContent = "Downloading, this takes a few minutes…"; await api().download_model(); poll(); };
+  $("open-claude").onclick = () => api().copy_and_open_claude(current.text);
+  $("copy-clean").onclick = () => api().copy(current.text);
+  $("reveal").onclick = () => api().reveal(current.output);
+  $("os-check").onclick = async () => {
+    const lines = await api().os_check();
+    alert(lines.length ? "macOS reports these internet connections for this app:\n\n" + lines.join("\n")
+                       : "macOS reports no internet connections open for this app (lsof).");
+  };
+  $("answer").oninput = refreshRestore;
+  $("paste-answer").onclick = async () => { $("answer").value = await api().paste(); refreshRestore(); };
+  $("do-restore").onclick = async () => {
+    const r = await api().restore($("answer").value, key);
+    $("restored").classList.remove("muted");
+    $("restored").textContent = r.text;
+    $("copy-restored").disabled = false;
+    $("restored").title = `${r.n} placeholders replaced`;
+  };
+  $("copy-restored").onclick = () => api().copy($("restored").textContent);
+  $("load-key").onclick = async () => {
+    const k = await api().load_key(); if (!k) return;
+    key = k; $("key-info").firstChild.textContent = "Uses the key file you chose. "; refreshRestore();
+  };
+});
+</script>
+</body>
+</html>

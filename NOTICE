@@ -1,0 +1,14 @@
+Redact for AI
+Copyright 2026 Gianluca Giuliani
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Model (downloaded at setup, not redistributed in this repository):
+  fastino/gliner2-privacy-filter-PII-multi, Apache License 2.0, by Fastino.
+  https://huggingface.co/fastino/gliner2-privacy-filter-PII-multi
+
+Main libraries used at run time:
+  gliner2 (Apache-2.0), PyTorch (BSD-3-Clause), Hugging Face transformers and huggingface_hub (Apache-2.0),
+  python-docx (MIT), pypdf (BSD-3-Clause), lxml (BSD-3-Clause), pywebview (BSD-3-Clause).
+
+Sample documents in samples/ keep their own terms; see samples/SOURCES.md.
