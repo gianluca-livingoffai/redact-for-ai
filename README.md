@@ -65,7 +65,7 @@ and applies the exact rules. See [`src/redactforai/layer.py`](src/redactforai/la
 Needs [uv](https://docs.astral.sh/uv/). About 1.5 GB of disk for Python packages, plus 1.2 GB for the model.
 
 ```bash
-git clone <this repository> redact-for-ai && cd redact-for-ai
+git clone https://github.com/gianluca-livingoffai/redact-for-ai.git && cd redact-for-ai
 uv sync
 uv run redact setup        # downloads the model once (the only time anything goes online)
 uv run redact-app          # the desktop window

@@ -1,7 +1,7 @@
 # Redact for AI v3 (open source): status
 
-Local repo only: `~/Developer/redact-v3`. Nothing created on GitHub, nothing pushed, nothing public.
-Publishing (GitHub repo, push, making it public) waits for Gianluca's explicit go, each time.
+Local repo: `~/Developer/redact-v3`. Public on GitHub since Dec 8, 2026 (Gianluca: "publish it as redact-for-ai,
+public"): https://github.com/gianluca-livingoffai/redact-for-ai. Each further push needs his go.
 
 ## Dec 8, 2026: first version built
 
@@ -51,9 +51,9 @@ Changes from the proposal:
 
 ## Before publishing (Gianluca)
 - [ ] Look at the app once it has loaded, and try one document (`uv run redact-app`).
-- [ ] Commit author is `Gianluca Giuliani <gianluca@livingoffai.com>` (same as the vault). If the public history
+- [x] Published Dec 8 as `gianluca-livingoffai/redact-for-ai`, public, Apache-2.0 detected by GitHub.
+- [x] Commit author kept as `Gianluca Giuliani <gianluca@livingoffai.com>` (same as the vault). If the public history
       should use a GitHub no-reply address instead, change it before the first push (history is local only).
-- [ ] Repository name and owner on GitHub (proposal: `redact-for-ai`), public or private first.
 - [ ] Sample terms: ECHR judgment reuse and the EU source line were not checked on the courts' own pages.
 - [ ] Optional: replay change 1 on the private client set in the eval repo.
 
