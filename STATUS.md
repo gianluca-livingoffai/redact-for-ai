@@ -52,8 +52,7 @@ Changes from the proposal:
 ## Before publishing (Gianluca)
 - [ ] Look at the app once it has loaded, and try one document (`uv run redact-app`).
 - [x] Published Dec 8 as `gianluca-livingoffai/redact-for-ai`, public, Apache-2.0 detected by GitHub.
-- [x] Commit author kept as `Gianluca Giuliani <gianluca@livingoffai.com>` (same as the vault). If the public history
-      should use a GitHub no-reply address instead, change it before the first push (history is local only).
+- [x] Commit author kept as `Gianluca Giuliani <gianluca@livingoffai.com>` (same as the vault); it is public in the history now.
 - [ ] Sample terms: ECHR judgment reuse and the EU source line were not checked on the courts' own pages.
 - [ ] Optional: replay change 1 on the private client set in the eval repo.
 
